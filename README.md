@@ -1,6 +1,6 @@
 # RetailQ — Retail Medallion Lakehouse & AI Analytics Platform
 
-End-to-end Retail Data Engineering & Lakehouse Analytics Platform adapted for **Databricks Free Edition** and a reproducible GitHub workflow, inspired by [databeli/databricks_course (`17_RetailQ_Project`)](https://github.com/databeli/databricks_course/tree/main/17_RetailQ_Project).
+End-to-end Retail Data Engineering & Lakehouse Analytics Platform adapted for **Databricks Free Edition** and a reproducible GitHub workflow.
 
 ## Architecture Overview
 
