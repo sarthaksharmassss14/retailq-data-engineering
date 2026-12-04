@@ -1,0 +1,19 @@
+# Core runtime & configuration
+python-dotenv>=1.0.1
+pydantic>=2.7.0
+
+# Source connectors
+psycopg2-binary>=2.9.9
+simple-salesforce>=1.12.6
+
+# Databricks connectivity & SDK
+databricks-sql-connector>=3.4.0
+databricks-sdk>=0.32.0
+
+# Data processing
+pandas>=2.2.0
+pyarrow>=16.0.0
+
+# Testing & linting
+pytest>=8.2.0
+ruff>=0.6.0

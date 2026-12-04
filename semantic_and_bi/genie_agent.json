@@ -1,0 +1,297 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "10000000000000000000000000000001",
+        "question": [
+          "What is our total net revenue, gross revenue, and average order value?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000002",
+        "question": [
+          "Break down net revenue and units sold by product category."
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000003",
+        "question": [
+          "Which warehouses have low-stock or out-of-stock SKUs, and what is the inventory valuation?"
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000004",
+        "question": [
+          "Compare B2B vs Online vs In-Store net revenue across account segments."
+        ]
+      },
+      {
+        "id": "10000000000000000000000000000005",
+        "question": [
+          "Which CRM accounts have the highest realized retail revenue and open Salesforce pipeline?"
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "metric_views": [
+      {
+        "identifier": "workspace.retailq_semantic.inventory_health_metrics",
+        "description": [
+          "Governed inventory stock units, low-stock alert counts, out-of-stock counts, and USD inventory valuation across warehouses and stores."
+        ],
+        "column_configs": [
+          {
+            "column_name": "brand",
+            "description": ["Product brand name."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "category",
+            "description": ["Product category (Electronics, Apparel, Home & Kitchen, Footwear, Beauty, Sports)."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "stock_status",
+            "description": ["Inventory status: Healthy, Low Stock, or Out of Stock."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": ["inventory status", "alert status"]
+          },
+          {
+            "column_name": "warehouse_location",
+            "description": ["Warehouse region where stock is held."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": ["warehouse", "region"]
+          }
+        ]
+      },
+      {
+        "identifier": "workspace.retailq_semantic.retail_sales_metrics",
+        "description": [
+          "Governed retail sales KPIs including total_net_revenue, total_gross_revenue, total_discount, transaction_count, units_sold, and avg_order_value."
+        ],
+        "column_configs": [
+          {
+            "column_name": "account_segment",
+            "description": ["CRM account segment (Enterprise, Mid-Market, SMB)."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": ["customer segment", "segment"]
+          },
+          {
+            "column_name": "brand",
+            "description": ["Product brand name."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "category",
+            "description": ["Product category."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "channel",
+            "description": ["Order sales channel (B2B, Online, In-Store)."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": ["sales channel"]
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "identifier": "workspace.retailq_gold.dim_account",
+        "description": [
+          "CRM account dimension enriched with Salesforce Closed Won revenue and open pipeline amounts."
+        ],
+        "column_configs": [
+          {
+            "column_name": "account_name",
+            "description": ["Customer or prospect organization name."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true,
+            "synonyms": ["customer", "account"]
+          },
+          {
+            "column_name": "closed_won_amount",
+            "description": ["Total Salesforce Closed Won opportunity value in USD."],
+            "synonyms": ["closed won"]
+          },
+          {
+            "column_name": "open_pipeline_amount",
+            "description": ["Total open Salesforce opportunity pipeline in USD."],
+            "synonyms": ["pipeline", "open pipeline"]
+          },
+          {
+            "column_name": "segment",
+            "description": ["Account tier: Enterprise, Mid-Market, or SMB."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "workspace.retailq_gold.dim_date",
+        "description": [
+          "Calendar date dimension keyed by integer YYYYMMDD date_key."
+        ],
+        "column_configs": [
+          {
+            "column_name": "full_date",
+            "description": ["Calendar transaction date."]
+          },
+          {
+            "column_name": "month_name",
+            "description": ["Full month name (e.g., October, November)."],
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "workspace.retailq_gold.dim_product",
+        "description": [
+          "Validated product catalog dimension with total stock quantity and low-stock alert flag."
+        ],
+        "column_configs": [
+          {
+            "column_name": "category",
+            "description": ["Product category."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "has_low_stock_alert",
+            "description": ["TRUE when any store or warehouse for this product is at or below reorder level."],
+            "synonyms": ["low stock alert", "needs reorder"]
+          },
+          {
+            "column_name": "product_name",
+            "description": ["Human-readable product title."],
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "workspace.retailq_gold.fact_sales",
+        "description": [
+          "Sales fact table at validated transaction line-item grain. Joins to dim_product, dim_account, and dim_date."
+        ],
+        "column_configs": [
+          {
+            "column_name": "net_revenue",
+            "description": ["Net transaction revenue in USD after discount_amount."]
+          },
+          {
+            "column_name": "quantity",
+            "description": ["Units sold in the transaction."]
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "20000000000000000000000000000001",
+        "question": [
+          "What is our total net revenue, gross revenue, and average order value?"
+        ],
+        "sql": [
+          "SELECT MEASURE(total_net_revenue) AS total_net_revenue, MEASURE(total_gross_revenue) AS total_gross_revenue, MEASURE(transaction_count) AS total_transactions, MEASURE(units_sold) AS total_units_sold, ROUND(MEASURE(avg_order_value), 2) AS avg_order_value FROM workspace.retailq_semantic.retail_sales_metrics"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000002",
+        "question": [
+          "Break down net revenue and units sold by product category."
+        ],
+        "sql": [
+          "SELECT category, MEASURE(total_net_revenue) AS net_revenue, MEASURE(units_sold) AS units_sold, MEASURE(total_discount) AS discounts FROM workspace.retailq_semantic.retail_sales_metrics GROUP BY category ORDER BY net_revenue DESC"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000003",
+        "question": [
+          "Which warehouses have low-stock or out-of-stock SKUs, and what is the inventory valuation?"
+        ],
+        "sql": [
+          "SELECT warehouse_location, stock_status, MEASURE(total_stock_units) AS stock_units, MEASURE(low_stock_sku_count) AS low_stock_alerts, MEASURE(inventory_valuation_usd) AS inventory_value_usd FROM workspace.retailq_semantic.inventory_health_metrics GROUP BY warehouse_location, stock_status ORDER BY warehouse_location, stock_status"
+        ]
+      },
+      {
+        "id": "20000000000000000000000000000004",
+        "question": [
+          "Which CRM accounts have the highest realized retail revenue and open Salesforce pipeline?"
+        ],
+        "sql": [
+          "SELECT a.account_name, a.segment, a.closed_won_amount, a.open_pipeline_amount, COALESCE(ROUND(SUM(f.net_revenue), 2), 0.0) AS realized_retail_net_revenue FROM workspace.retailq_gold.dim_account AS a LEFT JOIN workspace.retailq_gold.fact_sales AS f ON a.account_id = f.account_id GROUP BY a.account_name, a.segment, a.closed_won_amount, a.open_pipeline_amount ORDER BY realized_retail_net_revenue DESC"
+        ]
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "25000000000000000000000000000001",
+        "left": {
+          "identifier": "workspace.retailq_gold.fact_sales",
+          "alias": "fact_sales"
+        },
+        "right": {
+          "identifier": "workspace.retailq_gold.dim_product",
+          "alias": "dim_product"
+        },
+        "sql": [
+          "`fact_sales`.`product_id` = `dim_product`.`product_id`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ]
+      },
+      {
+        "id": "25000000000000000000000000000002",
+        "left": {
+          "identifier": "workspace.retailq_gold.fact_sales",
+          "alias": "fact_sales"
+        },
+        "right": {
+          "identifier": "workspace.retailq_gold.dim_account",
+          "alias": "dim_account"
+        },
+        "sql": [
+          "`fact_sales`.`account_id` = `dim_account`.`account_id`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ]
+      },
+      {
+        "id": "25000000000000000000000000000003",
+        "left": {
+          "identifier": "workspace.retailq_gold.fact_sales",
+          "alias": "fact_sales"
+        },
+        "right": {
+          "identifier": "workspace.retailq_gold.dim_date",
+          "alias": "dim_date"
+        },
+        "sql": [
+          "`fact_sales`.`date_key` = `dim_date`.`date_key`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "id": "30000000000000000000000000000001",
+        "content": [
+          "Prefer workspace.retailq_semantic.retail_sales_metrics using MEASURE() for sales KPIs (revenue, discounts, transaction counts, units sold, AOV).",
+          "Prefer workspace.retailq_semantic.inventory_health_metrics using MEASURE() for warehouse stock units, low-stock alerts, out-of-stock counts, and inventory valuation.",
+          "All currency amounts are in USD."
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,501 @@
+{
+  "datasets": [
+    {
+      "name": "ds_sales_kpis",
+      "displayName": "Retail Sales KPIs",
+      "queryLines": [
+        "SELECT\n",
+        "  MEASURE(total_net_revenue) AS total_net_revenue,\n",
+        "  MEASURE(total_gross_revenue) AS total_gross_revenue,\n",
+        "  MEASURE(transaction_count) AS total_transactions,\n",
+        "  MEASURE(units_sold) AS total_units_sold,\n",
+        "  ROUND(MEASURE(avg_order_value), 2) AS avg_order_value\n",
+        "FROM retail_sales_metrics"
+      ]
+    },
+    {
+      "name": "ds_category_sales",
+      "displayName": "Sales by Category",
+      "queryLines": [
+        "SELECT\n",
+        "  category,\n",
+        "  MEASURE(total_net_revenue) AS net_revenue,\n",
+        "  MEASURE(units_sold) AS units_sold,\n",
+        "  MEASURE(total_discount) AS discounts\n",
+        "FROM retail_sales_metrics\n",
+        "GROUP BY category\n",
+        "ORDER BY net_revenue DESC"
+      ]
+    },
+    {
+      "name": "ds_monthly_trend",
+      "displayName": "Monthly Net Revenue Trend",
+      "queryLines": [
+        "SELECT\n",
+        "  sale_month,\n",
+        "  MEASURE(total_net_revenue) AS net_revenue,\n",
+        "  MEASURE(transaction_count) AS transactions\n",
+        "FROM retail_sales_metrics\n",
+        "GROUP BY sale_month\n",
+        "ORDER BY sale_month ASC"
+      ]
+    },
+    {
+      "name": "ds_channel_segment",
+      "displayName": "Channel and Segment Mix",
+      "queryLines": [
+        "SELECT\n",
+        "  channel,\n",
+        "  account_segment,\n",
+        "  MEASURE(total_net_revenue) AS net_revenue,\n",
+        "  MEASURE(transaction_count) AS transactions\n",
+        "FROM retail_sales_metrics\n",
+        "GROUP BY channel, account_segment\n",
+        "ORDER BY net_revenue DESC"
+      ]
+    },
+    {
+      "name": "ds_inventory_health",
+      "displayName": "Inventory Health by Warehouse",
+      "queryLines": [
+        "SELECT\n",
+        "  warehouse_location,\n",
+        "  stock_status,\n",
+        "  MEASURE(total_stock_units) AS stock_units,\n",
+        "  MEASURE(low_stock_sku_count) AS low_stock_alerts,\n",
+        "  MEASURE(inventory_valuation_usd) AS inventory_value_usd\n",
+        "FROM inventory_health_metrics\n",
+        "GROUP BY warehouse_location, stock_status\n",
+        "ORDER BY inventory_value_usd DESC"
+      ]
+    },
+    {
+      "name": "ds_low_stock_alerts",
+      "displayName": "Low Stock Alerts",
+      "queryLines": [
+        "SELECT\n",
+        "  product_id,\n",
+        "  product_name,\n",
+        "  category,\n",
+        "  store_id,\n",
+        "  warehouse_location,\n",
+        "  stock_quantity,\n",
+        "  reorder_level,\n",
+        "  (reorder_level - stock_quantity) AS units_below_reorder,\n",
+        "  stock_status\n",
+        "FROM workspace.retailq_gold.v_inventory_enriched\n",
+        "WHERE is_low_stock = TRUE\n",
+        "ORDER BY stock_quantity ASC, units_below_reorder DESC"
+      ]
+    },
+    {
+      "name": "ds_account_performance",
+      "displayName": "Account Sales vs Pipeline",
+      "queryLines": [
+        "SELECT\n",
+        "  a.account_name,\n",
+        "  a.segment,\n",
+        "  a.closed_won_amount,\n",
+        "  a.open_pipeline_amount,\n",
+        "  COALESCE(ROUND(SUM(f.net_revenue), 2), 0.0) AS realized_retail_net_revenue\n",
+        "FROM workspace.retailq_gold.dim_account AS a\n",
+        "LEFT JOIN workspace.retailq_gold.fact_sales AS f ON a.account_id = f.account_id\n",
+        "GROUP BY a.account_name, a.segment, a.closed_won_amount, a.open_pipeline_amount\n",
+        "ORDER BY realized_retail_net_revenue DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "retailq_overview",
+      "displayName": "RetailQ Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "header_banner",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# RetailQ — Executive Sales & Inventory Analytics\n",
+                "\n",
+                "Governed Lakehouse KPIs powered by Unity Catalog Metric Views (`retail_sales_metrics`, `inventory_health_metrics`) and the Gold Star Schema (`fact_sales`, `dim_product`, `dim_account`, `dim_date`)."
+              ]
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 12, "height": 2 }
+        },
+        {
+          "widget": {
+            "name": "kpi_net_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales_kpis",
+                  "fields": [{ "name": "total_net_revenue", "expression": "`total_net_revenue`" }],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_net_revenue",
+                  "displayName": "Total Net Revenue",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "compact",
+                    "decimalPlaces": { "type": "max", "places": 2 }
+                  }
+                }
+              },
+              "frame": { "showTitle": true, "title": "Total Net Revenue" }
+            }
+          },
+          "position": { "x": 0, "y": 2, "width": 3, "height": 3 }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_transactions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales_kpis",
+                  "fields": [{ "name": "total_transactions", "expression": "`total_transactions`" }],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_transactions",
+                  "displayName": "Transactions"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Valid Transactions" }
+            }
+          },
+          "position": { "x": 3, "y": 2, "width": 3, "height": 3 }
+        },
+        {
+          "widget": {
+            "name": "kpi_units_sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales_kpis",
+                  "fields": [{ "name": "total_units_sold", "expression": "`total_units_sold`" }],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_units_sold",
+                  "displayName": "Units Sold"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Units Sold" }
+            }
+          },
+          "position": { "x": 6, "y": 2, "width": 3, "height": 3 }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_order_value",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_sales_kpis",
+                  "fields": [{ "name": "avg_order_value", "expression": "`avg_order_value`" }],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg_order_value",
+                  "displayName": "Avg Order Value",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "decimalPlaces": { "type": "max", "places": 2 }
+                  }
+                }
+              },
+              "frame": { "showTitle": true, "title": "Average Order Value" }
+            }
+          },
+          "position": { "x": 9, "y": 2, "width": 3, "height": 3 }
+        },
+        {
+          "widget": {
+            "name": "bar_category_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_category_sales",
+                  "fields": [
+                    { "name": "category", "expression": "`category`" },
+                    { "name": "net_revenue", "expression": "`net_revenue`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": { "type": "categorical", "sort": { "by": "value" } },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "net_revenue",
+                  "scale": { "type": "quantitative" },
+                  "displayName": "Net Revenue (USD)"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Net Revenue by Product Category" }
+            }
+          },
+          "position": { "x": 0, "y": 5, "width": 6, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "bar_channel_segment",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_channel_segment",
+                  "fields": [
+                    { "name": "channel", "expression": "`channel`" },
+                    { "name": "account_segment", "expression": "`account_segment`" },
+                    { "name": "net_revenue", "expression": "`net_revenue`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "mark": { "layout": "group" },
+              "encodings": {
+                "x": {
+                  "fieldName": "channel",
+                  "scale": { "type": "categorical" },
+                  "displayName": "Sales Channel"
+                },
+                "y": {
+                  "fieldName": "net_revenue",
+                  "scale": { "type": "quantitative" },
+                  "displayName": "Net Revenue (USD)"
+                },
+                "color": {
+                  "fieldName": "account_segment",
+                  "scale": { "type": "categorical" },
+                  "displayName": "Account Segment"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Net Revenue by Channel & Account Segment" }
+            }
+          },
+          "position": { "x": 6, "y": 5, "width": 6, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "line_monthly_revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_monthly_trend",
+                  "fields": [
+                    { "name": "sale_month", "expression": "`sale_month`" },
+                    { "name": "net_revenue", "expression": "`net_revenue`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "sale_month",
+                  "scale": { "type": "temporal" },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "net_revenue",
+                  "scale": { "type": "quantitative" },
+                  "displayName": "Net Revenue (USD)"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Monthly Net Revenue Trend" }
+            }
+          },
+          "position": { "x": 0, "y": 11, "width": 6, "height": 5 }
+        },
+        {
+          "widget": {
+            "name": "bar_inventory_warehouse",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_inventory_health",
+                  "fields": [
+                    { "name": "warehouse_location", "expression": "`warehouse_location`" },
+                    { "name": "stock_status", "expression": "`stock_status`" },
+                    { "name": "stock_units", "expression": "`stock_units`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "warehouse_location",
+                  "scale": { "type": "categorical" },
+                  "displayName": "Warehouse"
+                },
+                "y": {
+                  "fieldName": "stock_units",
+                  "scale": { "type": "quantitative" },
+                  "displayName": "Stock Units"
+                },
+                "color": {
+                  "fieldName": "stock_status",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      { "value": "Out of Stock", "color": "#D9383A" },
+                      { "value": "Low Stock", "color": "#F5A623" },
+                      { "value": "Healthy", "color": "#2E9E5B" }
+                    ]
+                  },
+                  "displayName": "Stock Status"
+                }
+              },
+              "frame": { "showTitle": true, "title": "Inventory Stock Units by Warehouse & Status" }
+            }
+          },
+          "position": { "x": 6, "y": 11, "width": 6, "height": 5 }
+        },
+        {
+          "widget": {
+            "name": "table_low_stock_alerts",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_low_stock_alerts",
+                  "fields": [
+                    { "name": "product_id", "expression": "`product_id`" },
+                    { "name": "product_name", "expression": "`product_name`" },
+                    { "name": "store_id", "expression": "`store_id`" },
+                    { "name": "warehouse_location", "expression": "`warehouse_location`" },
+                    { "name": "stock_quantity", "expression": "`stock_quantity`" },
+                    { "name": "reorder_level", "expression": "`reorder_level`" },
+                    { "name": "stock_status", "expression": "`stock_status`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  { "fieldName": "product_id", "displayName": "Product ID" },
+                  { "fieldName": "product_name", "displayName": "Product" },
+                  { "fieldName": "store_id", "displayName": "Store" },
+                  { "fieldName": "warehouse_location", "displayName": "Warehouse" },
+                  { "fieldName": "stock_quantity", "displayName": "On Hand" },
+                  { "fieldName": "reorder_level", "displayName": "Reorder Level" },
+                  { "fieldName": "stock_status", "displayName": "Status" }
+                ]
+              },
+              "frame": { "showTitle": true, "title": "Low-Stock & Out-of-Stock Replenishment Alerts" }
+            }
+          },
+          "position": { "x": 0, "y": 16, "width": 6, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "table_account_performance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_account_performance",
+                  "fields": [
+                    { "name": "account_name", "expression": "`account_name`" },
+                    { "name": "segment", "expression": "`segment`" },
+                    { "name": "closed_won_amount", "expression": "`closed_won_amount`" },
+                    { "name": "open_pipeline_amount", "expression": "`open_pipeline_amount`" },
+                    { "name": "realized_retail_net_revenue", "expression": "`realized_retail_net_revenue`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  { "fieldName": "account_name", "displayName": "Account" },
+                  { "fieldName": "segment", "displayName": "Segment" },
+                  {
+                    "fieldName": "closed_won_amount",
+                    "displayName": "SF Closed Won",
+                    "format": { "type": "number-currency", "currencyCode": "USD", "decimalPlaces": { "type": "max", "places": 0 } }
+                  },
+                  {
+                    "fieldName": "open_pipeline_amount",
+                    "displayName": "SF Open Pipeline",
+                    "format": { "type": "number-currency", "currencyCode": "USD", "decimalPlaces": { "type": "max", "places": 0 } }
+                  },
+                  {
+                    "fieldName": "realized_retail_net_revenue",
+                    "displayName": "Realized Retail Revenue",
+                    "format": { "type": "number-currency", "currencyCode": "USD", "decimalPlaces": { "type": "max", "places": 2 } }
+                  }
+                ]
+              },
+              "frame": { "showTitle": true, "title": "CRM Accounts: Realized Sales vs Salesforce Pipeline" }
+            }
+          },
+          "position": { "x": 6, "y": 16, "width": 6, "height": 6 }
+        }
+      ]
+    }
+  ]
+}

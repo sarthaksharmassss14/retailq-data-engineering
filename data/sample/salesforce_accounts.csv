@@ -1,0 +1,9 @@
+Id,Name,Type,Industry,BillingCity,BillingState,BillingCountry,AnnualRevenue,Segment,LastModifiedDate
+001SF000001A01,MetroMart Retail Group,Customer - Direct,Retail,New York,NY,USA,18500000,Enterprise,2026-11-01T12:00:00Z
+001SF000001A02,Pacific Coast Outfitters,Customer - Channel,Apparel & Footwear,Los Angeles,CA,USA,9200000,Mid-Market,2026-11-02T14:30:00Z
+001SF000001A03,Heartland Athletics Co,Customer - Direct,Sporting Goods,Chicago,IL,USA,6400000,Mid-Market,2026-11-04T09:15:00Z
+001SF000001A04,Cascade Home Living,Customer - Direct,Home Furnishings,Seattle,WA,USA,11800000,Enterprise,2026-11-05T16:45:00Z
+001SF000001A05,LoneStar Supply Partners,Customer - Channel,Wholesale,Dallas,TX,USA,14300000,Enterprise,2026-11-06T11:20:00Z
+001SF000001A06,Sunbelt Beauty Collective,Customer - Direct,Cosmetics,Miami,FL,USA,4100000,SMB,2026-11-08T10:10:00Z
+001SF000001A07,Apex Urban Gear,Customer - Direct,Apparel & Travel,Boston,MA,USA,5300000,SMB,2026-11-09T15:00:00Z
+001SF000001A08,Summit Outdoor Ventures,Prospect,Outdoor Retail,Denver,CO,USA,3750000,SMB,2026-11-11T13:40:00Z
